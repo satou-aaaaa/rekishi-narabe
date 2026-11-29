@@ -146,10 +146,12 @@ try {
   await p.reload(); await p.waitForTimeout(250);
   check("Esc で閉じたあと開き直しても遊び方が出ない", await p.locator("#howto[open]").count() === 0);
   check("文字の大きさ：はじめは「ふつう」（17px）", await p.evaluate(() => getComputedStyle(document.documentElement).fontSize) === "17px");
-  await p.click('.fsrow button[data-fs="3"]');
+  // 文字の大きさはフッターの「見やすさ」（共通の A11y）だけで選ぶ。ホームに2つ目の入口を戻さない（押せる部品の上限 18。ui-rules.md U3）
+  check("ホームに文字の大きさの2つ目の入口が無い", await p.locator(".fsrow, [data-fs]").count() === 0);
+  await p.evaluate(() => A11y.set("fs", 3));
   await p.reload(); await p.waitForTimeout(150);
-  check("文字の大きさ：「とても大きい」にすると開き直しても残る", await p.evaluate(() => getComputedStyle(document.documentElement).fontSize) === "24px" && await p.locator('.fsrow button[data-fs="3"][aria-pressed="true"]').count() === 1);
-  await p.click('.fsrow button[data-fs="1"]');
+  check("文字の大きさ：見やすさで「大」にすると開き直しても残る", await p.evaluate(() => getComputedStyle(document.documentElement).fontSize) === "24px");
+  await p.evaluate(() => A11y.set("fs", 1));
   check("ホームに今日の目じるし（手がかり）が出る・上級・とことんははじめから押せる", (await p.textContent("#tip")).includes("今日の目じるし") && await p.locator("#go-h:not([disabled])").count() === 1 && await p.locator("#go-e:not([disabled])").count() === 1);
 
   // 今日の5問：1問目はまちがえる、2問目はヒント2回、ほかはそのまま
