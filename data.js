@@ -196,12 +196,35 @@
     return out;
   }
   // 上級：5枚・近い年どうし・3問。今日の5問のできごとと重ねない
-  function hardTags(date) {
+  function hardOld(date) {
     const R = rng("h" + date), pool = poolFor(date), used = new Set();
     for (const t of dailyTags(date)) t.split("|")[1].split(".").forEach((id) => used.add(id));
     const out = [];
     for (let i = 0; i < 3; i++) { const s = pickSet(R, 3, pool, used); s.forEach((e) => used.add(e.id)); out.push(tagOf(3, s)); }
     return out;
+  }
+  // 上級の「種類」＝いちばん古い札の時代のまとまり（年表帳の11）。HARD_FROM の日から、前の2日の上級に出たまとまりと、同じ日の中で出たまとまりを避ける
+  // （2026-12 game-fun：上級の 100% が前の日と同じ種類。種類が1つしか無い数え方なので、まとまりで見る。過去の日は変えない）
+  const HARD_FROM = "2026-12-24";
+  const dayShift = (date, n) => new Date(Date.parse(date + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  const hardMemo = new Map();
+  const kindOfTag = (tag) => { const set = String(tag).split("|")[1].split(".").map((id) => BY[id]); return ERA[set.reduce((a, e) => (e.y < a.y ? e : a)).era].g; };
+  function hardNew(date) {
+    const R = rng("h" + date), pool = poolFor(date), used = new Set(), ban = new Set();
+    for (const t of dailyTags(date)) t.split("|")[1].split(".").forEach((id) => used.add(id));
+    for (const k of [1, 2]) for (const t of hardTags(dayShift(date, -k))) ban.add(kindOfTag(t));
+    const out = [], today = new Set();
+    for (let i = 0; i < 3; i++) {
+      let s = null;
+      for (let t = 0; t < 40; t++) { const c = pickSet(R, 3, pool, used); if (c && !ban.has(kindOfTag(tagOf(3, c))) && !today.has(kindOfTag(tagOf(3, c)))) { s = c; break; } if (!s) s = c; }
+      s.forEach((e) => used.add(e.id)); today.add(kindOfTag(tagOf(3, s))); out.push(tagOf(3, s));
+    }
+    return out;
+  }
+  function hardTags(date) {
+    if (date < HARD_FROM) return hardOld(date);
+    if (!hardMemo.has(date)) for (let d = HARD_FROM; d <= date; d = dayShift(d, 1)) if (!hardMemo.has(d)) hardMemo.set(d, hardNew(d));
+    return hardMemo.get(date).slice();
   }
   // 練習・とことん：R は画面から渡す乱数。avoid の id は使わない（直前の問題と同じできごとを続けない）
   function randomTag(R, lv, avoid, group) {
@@ -211,6 +234,6 @@
   }
   const sayOf = (e) => `${e.t}`;
   const eraName = (e) => ERA[e.era].name;
-  const api = { ERAS, GROUPS, EV, BY, ERA, LV, RULE, rng, shuffle, pickSet, make, keyOf, tagOf, dailyTags, hardTags, randomTag, sayOf, eraName, CUT, poolFor };
+  const api = { ERAS, GROUPS, EV, BY, ERA, LV, RULE, rng, shuffle, pickSet, make, keyOf, tagOf, dailyTags, hardTags, kindOfTag, HARD_FROM, randomTag, sayOf, eraName, CUT, poolFor };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.REKISHI = api;
 })(typeof self !== "undefined" ? self : this);
