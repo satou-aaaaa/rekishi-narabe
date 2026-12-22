@@ -60,6 +60,17 @@ const solvedOK = (P, rule) => { const [n, gap, win] = rule, ys = P.order.map((e)
   // 今日の問題は前の値と同じ（データや作り方を変えても、過去の日の問題を変えない。shared-workflows game-dev.md F7）
   const PIN = { "2026-11-07": G.dailyTags("2026-11-07").join() };
   check("今日の問題の作り方を固定：2026-11-07 の5問が決まった値", PIN["2026-11-07"] === "0|i05.d03.f08,0|d04.c09.i01,1|c13.c01.a01.j08,1|j18.e11.c08.h16,2|i03.j16.k07.k03", PIN["2026-11-07"]);
+  // 上級は、前の2日の上級に出た時代のまとまりを避ける（HARD_FROM の日から。それ以前の日は変えない。2026-12 game-fun：上級の 100% が前の日と同じ種類）
+  const HOLD = "3|j04.i04.j18.i07.j12,3|k08.j07.j11.j13.k06,3|d02.d05.d04.d03.d07";
+  check("上級の作り方を固定：2026-12-01 の上級（HARD_FROM より前の日は変えない）", G.hardTags("2026-12-01").join() === HOLD, G.hardTags("2026-12-01").join());
+  let hn = 0, hrep = 0, hdup = 0, pk = [], ppk = [];
+  for (let i = 0; i < 365 * 3; i++) {
+    const d = new Date(Date.parse(G.HARD_FROM) + i * 864e5).toISOString().slice(0, 10), ks = G.hardTags(d).map(G.kindOfTag);
+    for (const k of ks) { hn++; if (pk.includes(k) || ppk.includes(k)) hrep++; }
+    if (new Set(ks).size < 3) hdup++;
+    ppk = pk; pk = ks;
+  }
+  check("上級：前の2日と同じ時代のまとまりが1%以下・同じ日の3問はちがうまとまり（3年分）", hrep / hn <= 0.01 && hdup === 0, `${hrep}/${hn}・同じ日に重なる ${hdup}`);
 }
 {
   // 練習・とことん：何百回作っても作れない問題が無い。1回のとことんの中で同じ組は出ない・続けて同じできごとを出さない
